@@ -47,14 +47,17 @@
     outline-offset: 4px;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
+  html {
+    scroll-behavior: smooth;
   }
 
-  /* !important is intentional: reduced motion must win over utilities. */
-  @media (prefers-reduced-motion: reduce) {
+  /*
+   * Set by the motion button; see motion.ts. !important is intentional: no
+   * motion must win over utilities.
+   */
+  [data-motion="off"] {
+    scroll-behavior: auto;
+
     *,
     ::before,
     ::after {
@@ -62,5 +65,206 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/*
+ * Hero scene. hero-scene.tsx updates --pointer-x and --pointer-y (from -1 to 1)
+ * as the mouse moves, and each layer below moves by a different amount.
+ */
+@layer components {
+  .hero {
+    --pointer-x: 0;
+    --pointer-y: 0;
+  }
+
+  .hero-stage {
+    position: relative;
+    width: min(100%, 32rem);
+    margin: 1.5rem auto 0;
+    aspect-ratio: 1312 / 1199;
+  }
+
+  .hero-still {
+    position: absolute;
+    inset: 0;
+  }
+
+  [data-character="ready"] .hero-still {
+    visibility: hidden;
+  }
+
+  @media (min-width: 64rem) {
+    .hero-stage {
+      /* The negative margin lets the text sit above the shoulders. */
+      width: min(50vw, calc((100svh - 7rem) * 1.094));
+      margin: 0 -6vw;
+    }
+  }
+
+  .hero-glow {
+    position: absolute;
+    inset: -8% -22% -12%;
+    background:
+      radial-gradient(
+        closest-side at 50% 66%,
+        rgb(34 211 238 / 0.5),
+        rgb(34 211 238 / 0.14) 55%,
+        transparent
+      ),
+      radial-gradient(
+        closest-side at 58% 48%,
+        rgb(59 130 246 / 0.35),
+        transparent
+      );
+    transform: translate(
+      calc(var(--pointer-x) * -18px),
+      calc(var(--pointer-y) * -10px)
+    );
+  }
+
+  .hero-text {
+    transform: translate(
+      calc(var(--pointer-x) * -8px),
+      calc(var(--pointer-y) * -5px)
+    );
+  }
+
+  /* A faint grid that runs toward the horizon. */
+  .hero-floor {
+    display: none;
+    position: absolute;
+    inset: 62% -30% 0;
+    background-image:
+      linear-gradient(rgb(34 211 238 / 0.22) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(34 211 238 / 0.22) 1px, transparent 1px);
+    background-size: 64px 64px;
+    transform: perspective(420px) rotateX(62deg);
+    transform-origin: 50% 0;
+    mask-image: radial-gradient(closest-side, #000, transparent);
+  }
+
+  @media (min-width: 64rem) {
+    .hero-floor {
+      display: block;
+    }
+  }
+
+  .hero-still {
+    animation: hero-fade 0.4s 1.6s ease-out both;
+  }
+
+  .hero-enter {
+    animation: hero-fade 0.8s 0.6s ease-out both;
+  }
+
+  .hero-glow {
+    animation: hero-fade 1.6s ease-out both;
+  }
+
+  /* Soft light behind each section, so the page continues the hero's mood. */
+  .section-glow {
+    background:
+      radial-gradient(
+        38rem 24rem at 78% 35%,
+        rgb(34 211 238 / 0.13),
+        transparent
+      ),
+      radial-gradient(34rem 22rem at 8% 70%, rgb(59 130 246 / 0.11), transparent);
+  }
+
+  /*
+   * The character's stage in a section. The bottom edge is the ground, the
+   * height is the height of the character, and the width is the space to move.
+   */
+  .guide-spot {
+    pointer-events: none;
+  }
+
+  .guide-bubble {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 7;
+    width: max-content;
+    max-width: min(15rem, calc(100vw - 10.5rem));
+    padding: 0.5rem 0.875rem;
+    border: 1px solid rgb(34 211 238 / 0.5);
+    border-radius: 1rem 1rem 0.25rem;
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .guide-bubble[data-side="right"] {
+    border-radius: 1rem 1rem 1rem 0.25rem;
+  }
+
+  .guide-bubble[data-shown="true"] {
+    opacity: 1;
+  }
+
+  /* Cards that lean toward the mouse. tilt-card.tsx updates the variables. */
+  .tilt-card {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    position: relative;
+    transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transform-style: preserve-3d;
+    transition: transform 0.25s ease-out;
+  }
+
+  .tilt-content {
+    position: relative;
+    transform: translateZ(28px);
+  }
+
+  .tilt-card::before,
+  .tilt-card::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .tilt-card::before {
+    background: radial-gradient(
+      22rem circle at var(--light-x, 50%) var(--light-y, 50%),
+      rgb(34 211 238 / 0.16),
+      transparent 70%
+    );
+  }
+
+  /* The same light, but only on the border */
+  .tilt-card::after {
+    padding: 1px;
+    background: radial-gradient(
+      16rem circle at var(--light-x, 50%) var(--light-y, 50%),
+      var(--accent),
+      transparent 75%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  @media (hover: hover) {
+    .tilt-card:hover::before,
+    .tilt-card:hover::after {
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
   }
 }

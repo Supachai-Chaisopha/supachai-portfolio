@@ -11,9 +11,10 @@ I am a Computer Engineering graduate from Naresuan University with approximately
 ## Portfolio Features
 
 - Dark navy and cyan visual theme
-- Custom 3D-inspired SVG illustration showing data, automation, and application layers
+- Animated 3D character that walks, presents, thinks, and greets visitors as they scroll
+- Interactive hero with orbiting rings and particles, and cards that tilt toward the mouse
 - Responsive layout for mobile and desktop
-- Semantic HTML, visible keyboard focus, and reduced-motion support
+- Semantic HTML, visible keyboard focus, and a button that turns all motion off
 - Sections for technology stack, projects, about, experience, and contact
 
 ## Tech Stack
@@ -24,6 +25,7 @@ I am a Computer Engineering graduate from Naresuan University with approximately
 | UI library | React 19 |
 | Language | TypeScript |
 | Styling | Tailwind CSS 4 |
+| 3D | Three.js |
 | Fonts | Geist and Geist Mono, from Google Fonts |
 | Code quality | ESLint |
 
@@ -62,10 +64,18 @@ Then open [http://localhost:3000](http://localhost:3000) in your browser.
 ```text
 supachai-portfolio/
 ├── app/
-│   ├── globals.css      # Theme colors and global styles
-│   ├── layout.tsx       # Root layout, fonts, and metadata
-│   └── page.tsx         # Homepage content, sections, and SVG illustration
-├── public/              # Static assets
+│   ├── character-acts.ts       # What the character does in each section
+│   ├── character-guide.tsx     # Moves the character through the page while scrolling
+│   ├── character-model.ts      # Loads and draws the 3D character with Three.js
+│   ├── globals.css             # Theme colors and global styles
+│   ├── hero-scene.tsx          # Hero layout, rings, and particles
+│   ├── layout.tsx              # Root layout, fonts, and metadata
+│   ├── main-nav.tsx            # Menu that highlights the current section
+│   ├── motion.ts               # Shared motion on/off setting
+│   ├── opengraph-image.png     # Picture shown when the link is shared
+│   ├── page.tsx                # Homepage content and sections
+│   └── tilt-card.tsx           # Card that tilts toward the mouse
+├── public/              # Static assets, including the 3D character and project images
 ├── eslint.config.mjs    # ESLint configuration
 ├── next.config.ts       # Next.js configuration
 ├── package.json         # Scripts and dependencies

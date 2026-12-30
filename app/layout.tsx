@@ -12,10 +12,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const title = "Supachai Chaisopha | AI-Assisted Developer";
+const description =
+  "Portfolio of Supachai Chaisopha, an AI-Assisted Developer and Computer Engineering graduate with experience in data support and workflow automation.";
+
+// The picture for shared links is app/opengraph-image.png
 export const metadata: Metadata = {
-  title: "Supachai Chaisopha | AI-Assisted Developer",
-  description:
-    "Portfolio of Supachai Chaisopha, an AI-Assisted Developer and Computer Engineering graduate with experience in data support and workflow automation.",
+  title,
+  description,
+  openGraph: { type: "website", title, description },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

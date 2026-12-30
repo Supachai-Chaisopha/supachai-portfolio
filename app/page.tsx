@@ -1,4 +1,10 @@
+import Image, { type StaticImageData } from "next/image";
 import type { ReactNode } from "react";
+import portfolioScreenshot from "@/public/projects/portfolio.webp";
+import { CharacterGuide } from "./character-guide";
+import { HeroScene } from "./hero-scene";
+import { MainNav } from "./main-nav";
+import { TiltCard } from "./tilt-card";
 
 /* -------------------------------------------------------------------------- */
 /* Content: edit the text of the page here                                    */
@@ -34,14 +40,30 @@ const stackGroups = [
   },
 ];
 
-const projects = [
+type Project = {
+  title: string;
+  status: string;
+  description: string;
+  listTitle: string;
+  items: string[];
+  /** Only for projects that already exist */
+  image?: { src: StaticImageData; alt: string };
+  codeUrl?: string;
+};
+
+const projects: Project[] = [
   {
     title: "Developer Portfolio",
     status: "In progress",
     description:
-      "This website is being developed with an AI-assisted workflow. I use AI to analyze requirements and write code, then read the code, test the site, and run lint and build checks myself.",
+      "This website, with an animated 3D character that guides visitors through the page. It is being developed with an AI-assisted workflow: I use AI to analyze requirements and write code, then read the code, test the site, and run lint and build checks myself.",
     listTitle: "Built with",
-    items: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
+    items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Three.js"],
+    image: {
+      src: portfolioScreenshot,
+      alt: "The first screen of this website, with the 3D character waving between the name and the job title",
+    },
+    codeUrl: `${GITHUB_URL}/supachai-portfolio`,
   },
   {
     title: "NutriFlow",
@@ -79,35 +101,59 @@ const primaryButtonStyles = `${buttonStyles} bg-accent text-background hover:bg-
 
 const secondaryButtonStyles = `${buttonStyles} border border-white/20 text-foreground hover:border-accent hover:text-accent`;
 
+/**
+ * Where the character stands on large screens: above the content with space to
+ * walk, above the right column, or beside the content.
+ */
+const guideStyles = {
+  above: "lg:-bottom-14 lg:right-0 lg:h-80 lg:w-3/5",
+  aboveRight: "lg:-bottom-14 lg:right-0 lg:h-80 lg:w-[42%]",
+  beside: "lg:-bottom-6 lg:right-8 lg:h-[27rem] lg:w-[38%]",
+};
+
 type SectionProps = {
   id: string;
   title: string;
   intro?: string;
+  guide?: keyof typeof guideStyles;
   children: ReactNode;
 };
 
-function Section({ id, title, intro, children }: SectionProps) {
+function Section({
+  id,
+  title,
+  intro,
+  guide = "above",
+  children,
+}: SectionProps) {
   const headingId = `${id}-heading`;
 
   return (
     <section
       id={id}
       aria-labelledby={headingId}
-      className="scroll-mt-24 border-t border-white/10 py-20 lg:scroll-mt-16 lg:py-32"
+      className="section-glow scroll-mt-24 border-t border-white/10 pb-20 pt-10 lg:scroll-mt-16 lg:pb-32 lg:pt-56"
     >
-      <div className={containerStyles}>
-        <h2
-          id={headingId}
-          className="text-3xl font-semibold tracking-tight text-foreground lg:text-[40px] lg:leading-tight"
-        >
-          {title}
-        </h2>
-        {intro && (
-          <p className="mt-4 max-w-2xl leading-relaxed text-muted lg:text-lg">
-            {intro}
-          </p>
-        )}
-        <div className="mt-10 lg:mt-14">{children}</div>
+      <div className={`${containerStyles} relative`}>
+        <div className={guide === "beside" ? "lg:max-w-[52%]" : "relative"}>
+          {/* The character stands here; see character-guide.tsx */}
+          <div
+            data-guide={id}
+            className={`guide-spot h-52 lg:absolute ${guideStyles[guide]}`}
+          />
+          <h2
+            id={headingId}
+            className="relative z-10 mt-6 text-3xl font-semibold tracking-tight text-foreground lg:mt-0 lg:text-[40px] lg:leading-tight"
+          >
+            {title}
+          </h2>
+          {intro && (
+            <p className="relative z-10 mt-4 max-w-2xl leading-relaxed text-muted lg:max-w-lg lg:text-lg">
+              {intro}
+            </p>
+          )}
+        </div>
+        <div className="relative z-10 mt-10 lg:mt-14">{children}</div>
       </div>
     </section>
   );
@@ -134,7 +180,7 @@ function TagList({ items }: { items: string[] }) {
 
 function Header() {
   return (
-    <header className="sticky top-0 z-10 border-b border-white/10 bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-background/85 backdrop-blur-md">
       <div
         className={`${containerStyles} flex flex-col lg:h-16 lg:flex-row lg:items-center lg:justify-between`}
       >
@@ -144,240 +190,44 @@ function Header() {
         >
           Supachai Chaisopha
         </a>
-        <nav aria-label="Main">
-          <ul className="flex flex-wrap justify-between gap-x-2 sm:justify-start sm:gap-x-8">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="rounded-sm inline-flex min-h-11 items-center text-[13px] text-foreground transition-colors min-[360px]:text-sm hover:text-accent"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <MainNav links={navLinks} />
       </div>
     </header>
   );
 }
 
-/*
- * Layer patterns are drawn flat on a 100 x 100 square. HeroIllustration then
- * tilts that square to match the top surface of a layer.
- */
-
-/** A grid with a few filled cells, like a spreadsheet. */
-function DataPattern() {
-  return (
-    <>
-      <path
-        d="M0 20H100 M0 40H100 M0 60H100 M0 80H100 M20 0V100 M40 0V100 M60 0V100 M80 0V100"
-        stroke="var(--foreground)"
-        strokeOpacity="0.16"
-        strokeWidth="0.5"
-      />
-      <path
-        d="M60 0H80V20H60Z M80 20H100V40H80Z M0 60H20V80H0Z M20 80H40V100H20Z"
-        fill="var(--accent-blue)"
-        fillOpacity="0.28"
-      />
-    </>
-  );
-}
-
-/** Connected steps, like a workflow. */
-function AutomationPattern() {
-  const nodes = [
-    [88, 38],
-    [88, 22],
-    [56, 22],
-    [56, 56],
-    [22, 56],
-    [22, 88],
-    [38, 88],
-  ];
-
-  return (
-    <>
-      <path
-        d="M88 38V22H56V56H22V88H38"
-        stroke="var(--foreground)"
-        strokeOpacity="0.35"
-        strokeWidth="0.7"
-      />
-      {nodes.map(([x, y]) => (
-        <circle
-          key={`${x}-${y}`}
-          cx={x}
-          cy={y}
-          r="2.2"
-          fill="var(--accent)"
-          fillOpacity="0.7"
-        />
-      ))}
-    </>
-  );
-}
-
-/** The outline of a simple app window. */
-function ApplicationPattern() {
-  return (
-    <g stroke="var(--foreground)" strokeOpacity="0.4" strokeWidth="0.7">
-      <rect x="10" y="10" width="50" height="50" rx="3" />
-      {/* Title bar, sidebar, and lines of content */}
-      <path d="M10 20H60 M24 20V60 M30 29H53 M30 37H53 M30 45H44" />
-      <path d="M15 15H16 M20 15H21" strokeLinecap="round" strokeWidth="1.6" />
-    </g>
-  );
-}
-
-/** The three layers of the hero illustration, drawn from bottom to top. */
-const heroLayers = [
-  {
-    label: "DATA",
-    y: 350,
-    fill: "#0E1F4D",
-    stroke: "var(--accent-blue)",
-    pattern: <DataPattern />,
-  },
-  {
-    label: "AUTOMATION",
-    y: 240,
-    fill: "#10306B",
-    stroke: "#38A5F0",
-    pattern: <AutomationPattern />,
-  },
-  {
-    label: "APPLICATION",
-    y: 130,
-    fill: "#12507F",
-    stroke: "var(--accent)",
-    pattern: <ApplicationPattern />,
-  },
-];
-
-function HeroIllustration() {
-  return (
-    <svg
-      viewBox="0 0 480 480"
-      role="img"
-      aria-label="Three stacked layers showing data at the base, automation in the middle, and an application on top"
-      fill="none"
-      className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-lg"
-    >
-      <defs>
-        <radialGradient id="hero-glow">
-          <stop offset="0%" stopColor="var(--accent-blue)" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="var(--accent-blue)" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="hero-shadow">
-          <stop offset="0%" stopColor="#000000" stopOpacity="0.75" />
-          <stop offset="55%" stopColor="#000000" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
-        </radialGradient>
-        {/* Light from the upper right, shade toward the lower left */}
-        <linearGradient id="hero-light" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="10%" stopColor="var(--foreground)" stopOpacity="0.22" />
-          <stop offset="55%" stopColor="var(--foreground)" stopOpacity="0" />
-          <stop offset="55%" stopColor="var(--background)" stopOpacity="0" />
-          <stop offset="100%" stopColor="var(--background)" stopOpacity="0.5" />
-        </linearGradient>
-        <linearGradient id="hero-edge" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0" />
-          <stop offset="75%" stopColor="var(--accent)" />
-          <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.4" />
-        </linearGradient>
-      </defs>
-
-      <circle cx="240" cy="240" r="240" fill="url(#hero-glow)" />
-
-      {/* Lines connecting the layers */}
-      <g stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="4 6">
-        <line x1="70" y1="130" x2="70" y2="350" />
-        <line x1="410" y1="130" x2="410" y2="350" />
-      </g>
-
-      {heroLayers.map(({ label, y, fill, stroke, pattern }) => {
-        const topSurface = `M240 ${y - 85} L410 ${y} L240 ${y + 85} L70 ${y} Z`;
-
-        return (
-          <g key={label}>
-            {/* Soft shadow, shifted left because the light is on the right */}
-            <ellipse
-              cx="228"
-              cy={y + 62}
-              rx="165"
-              ry="82"
-              fill="url(#hero-shadow)"
-            />
-            {/* Left side in shade, right side in light */}
-            <path
-              d={`M70 ${y} L240 ${y + 85} V${y + 99} L70 ${y + 14} Z`}
-              fill={stroke}
-              fillOpacity="0.25"
-            />
-            <path
-              d={`M410 ${y} L240 ${y + 85} V${y + 99} L410 ${y + 14} Z`}
-              fill={stroke}
-              fillOpacity="0.65"
-            />
-            {/* Top surface: base color, then light and shade */}
-            <path d={topSurface} fill={fill} fillOpacity="0.94" />
-            <path
-              d={topSurface}
-              fill="url(#hero-light)"
-              stroke={stroke}
-              strokeOpacity="0.55"
-            />
-            <g transform={`matrix(1.7 0.85 -1.7 0.85 240 ${y - 85})`}>
-              {pattern}
-            </g>
-            {/* Highlight on the upper-right edge */}
-            <path
-              d={`M240 ${y - 85} L410 ${y}`}
-              stroke="url(#hero-edge)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            {/* The SVG shrinks on small screens, so the label starts larger */}
-            <text
-              x="240"
-              y={y + 44}
-              textAnchor="middle"
-              fill="var(--foreground)"
-              className="font-mono text-[21px] font-medium sm:text-[17px] lg:text-[15px]"
-            >
-              {label}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 function Hero() {
   return (
-    <section aria-labelledby="hero-heading">
-      <div
-        className={`${containerStyles} grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-28`}
-      >
-        <div>
-          <p className="font-medium text-accent">AI-Assisted Developer</p>
+    <HeroScene
+      labelledBy="hero-heading"
+      left={
+        <>
+          <p className="text-lg text-accent lg:text-xl">Hello! I&apos;m</p>
           <h1
             id="hero-heading"
-            className="mt-4 text-[40px] font-semibold leading-tight tracking-tight text-foreground lg:text-6xl lg:leading-[1.1]"
+            className="mt-2 text-[40px] font-semibold uppercase leading-[1.05] tracking-tight text-foreground xl:text-[52px] 2xl:text-6xl"
           >
-            Supachai Chaisopha
+            Supachai <br className="hidden lg:inline" />
+            Chaisopha
           </h1>
-          <p className="mt-6 max-w-xl leading-relaxed text-foreground lg:text-lg">
+        </>
+      }
+      right={
+        <>
+          <p className="font-semibold uppercase leading-[1.05] tracking-tight">
+            <span className="block text-lg font-normal normal-case leading-normal tracking-normal text-accent lg:text-xl">
+              AI-Assisted
+            </span>{" "}
+            <span className="mt-2 block bg-linear-to-r from-accent to-accent-blue bg-clip-text text-[40px] text-transparent xl:text-[52px] 2xl:text-6xl">
+              Developer
+            </span>
+          </p>
+          <p className="mx-auto mt-5 max-w-md leading-relaxed text-foreground lg:mx-0 lg:max-w-xs">
             Computer Engineering graduate with experience in data support and
             workflow automation, now building web applications with AI-assisted
             development.
           </p>
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center lg:flex-col lg:items-start lg:justify-start xl:flex-row">
             <a href="#projects" className={primaryButtonStyles}>
               View Projects
             </a>
@@ -385,10 +235,9 @@ function Hero() {
               Contact Me
             </a>
           </div>
-        </div>
-        <HeroIllustration />
-      </div>
-    </section>
+        </>
+      }
+    />
   );
 }
 
@@ -399,9 +248,9 @@ function TechnologyStack() {
       title="Technology Stack"
       intro="Grouped by how I actually use each tool."
     >
-      <div className="grid gap-10 lg:grid-cols-3 lg:gap-12">
+      <div className="grid gap-6 lg:grid-cols-3">
         {stackGroups.map((group) => (
-          <div key={group.title}>
+          <TiltCard key={group.title} className="p-6">
             <h3 className="text-xl font-semibold text-foreground">
               {group.title}
             </h3>
@@ -409,38 +258,59 @@ function TechnologyStack() {
               {group.description}
             </p>
             <TagList items={group.items} />
-          </div>
+          </TiltCard>
         ))}
       </div>
     </Section>
   );
 }
 
+function ProjectDetails({ project }: { project: Project }) {
+  const { title, status, description, listTitle, items, image, codeUrl } =
+    project;
+
+  return (
+    <div className={image && "grid gap-8 lg:grid-cols-2 lg:items-center"}>
+      {image && (
+        <Image
+          src={image.src}
+          alt={image.alt}
+          sizes="(min-width: 1024px) 31rem, 100vw"
+          className="h-auto w-full rounded-lg border border-white/10"
+        />
+      )}
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-2xl font-semibold text-foreground">{title}</h3>
+          <p className="rounded-full border border-accent/40 px-3 py-1 text-sm text-accent">
+            {status}
+          </p>
+        </div>
+        <p className="mt-4 max-w-2xl leading-relaxed text-foreground">
+          {description}
+        </p>
+        <h4 className="mb-3 mt-6 text-sm font-medium text-muted">
+          {listTitle}
+        </h4>
+        <TagList items={items} />
+        {codeUrl && (
+          <a href={codeUrl} className={`${secondaryButtonStyles} mt-7`}>
+            View code on GitHub
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function FeaturedProjects() {
   return (
     <Section id="projects" title="Featured Projects">
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6">
         {projects.map((project) => (
-          <article
-            key={project.title}
-            className="rounded-2xl border border-white/10 bg-surface p-6 sm:p-8"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-2xl font-semibold text-foreground">
-                {project.title}
-              </h3>
-              <p className="rounded-full border border-accent/40 px-3 py-1 text-sm text-accent">
-                {project.status}
-              </p>
-            </div>
-            <p className="mt-4 leading-relaxed text-foreground">
-              {project.description}
-            </p>
-            <h4 className="mb-3 mt-8 text-sm font-medium text-muted">
-              {project.listTitle}
-            </h4>
-            <TagList items={project.items} />
-          </article>
+          <TiltCard key={project.title} as="article" className="p-6 sm:p-8">
+            <ProjectDetails project={project} />
+          </TiltCard>
         ))}
       </div>
     </Section>
@@ -449,7 +319,7 @@ function FeaturedProjects() {
 
 function About() {
   return (
-    <Section id="about" title="About">
+    <Section id="about" title="About" guide="aboveRight">
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="max-w-2xl space-y-5 leading-relaxed text-foreground lg:col-span-7 lg:text-lg">
           <p>
@@ -463,14 +333,16 @@ function About() {
             do not understand, and test the result myself.
           </p>
         </div>
-        <dl className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-surface px-6 lg:col-span-5">
-          {aboutFacts.map((fact) => (
-            <div key={fact.label} className="py-4">
-              <dt className="text-sm text-muted">{fact.label}</dt>
-              <dd className="mt-1 text-foreground">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <TiltCard className="px-6 lg:col-span-5">
+          <dl className="divide-y divide-white/10">
+            {aboutFacts.map((fact) => (
+              <div key={fact.label} className="py-4">
+                <dt className="text-sm text-muted">{fact.label}</dt>
+                <dd className="mt-1 text-foreground">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </TiltCard>
       </div>
     </Section>
   );
@@ -478,8 +350,8 @@ function About() {
 
 function Experience() {
   return (
-    <Section id="experience" title="Experience">
-      <article className="border-l-2 border-accent pl-6 sm:pl-8">
+    <Section id="experience" title="Experience" guide="beside">
+      <article className="border-l-2 border-accent pl-6 sm:pl-8 lg:max-w-[56%]">
         <h3 className="text-xl font-semibold text-foreground">Data Support</h3>
         <p className="mt-1 text-foreground">PN Infinity Co., Ltd.</p>
         <p className="mt-2 font-mono text-sm text-muted">
@@ -500,9 +372,10 @@ function Contact() {
     <Section
       id="contact"
       title="Let's build something useful."
+      guide="beside"
       intro="I am looking for an AI-Assisted Developer role in Phitsanulok, Thailand. Email is the best way to reach me."
     >
-      <div className="flex flex-col gap-4 sm:flex-row">
+      <div className="flex flex-col gap-4 sm:flex-row lg:max-w-[56%]">
         <a
           href={`mailto:${EMAIL}`}
           className={`${primaryButtonStyles} break-all text-sm min-[360px]:text-base`}
@@ -531,14 +404,15 @@ export default function Home() {
   return (
     <div
       id="top"
-      className="flex-1 bg-background text-foreground"
+      className="relative isolate flex-1 bg-background text-foreground"
     >
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-20 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-background"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-background"
       >
         Skip to main content
       </a>
+      <CharacterGuide />
       <Header />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero />
