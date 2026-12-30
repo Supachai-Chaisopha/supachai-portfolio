@@ -18,6 +18,8 @@ const description =
 
 // The picture for shared links is app/opengraph-image.png
 export const metadata: Metadata = {
+  // Change this when the website gets its own domain
+  metadataBase: new URL("https://supachai-portfolio-rho.vercel.app"),
   title,
   description,
   openGraph: { type: "website", title, description },

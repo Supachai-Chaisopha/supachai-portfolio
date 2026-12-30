@@ -16,6 +16,13 @@ const description =
 export const metadata: Metadata = {
   title: `${title} | Supachai Chaisopha`,
   description,
+  openGraph: {
+    type: "article",
+    title,
+    description,
+    // The same picture as the homepage, app/opengraph-image.png
+    images: { url: "/opengraph-image.png", width: 1200, height: 630 },
+  },
 };
 
 const steps = [

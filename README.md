@@ -2,6 +2,8 @@
 
 The personal portfolio of Supachai Chaisopha, an AI-Assisted Developer based in Phitsanulok, Thailand. It presents my background, technical skills, and approach to development.
 
+**Live website:** [supachai-portfolio-rho.vercel.app](https://supachai-portfolio-rho.vercel.app)
+
 **Status:** In progress
 
 ## About Me
@@ -29,6 +31,7 @@ I am a Computer Engineering graduate from Naresuan University with approximately
 | 3D | Three.js |
 | Fonts | Geist and Geist Mono, from Google Fonts |
 | Code quality | ESLint |
+| Hosting | Vercel |
 
 ## AI-Assisted Development Workflow
 
