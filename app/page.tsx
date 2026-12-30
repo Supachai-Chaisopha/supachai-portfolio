@@ -19,7 +19,7 @@ const stackGroups = [
   {
     title: "Used at work",
     description: "Tools from my data support experience.",
-    items: ["Google Sheets", "Apps Script", "SQL / MySQL"],
+    items: ["Google Sheets", "Google Apps Script", "SQL / MySQL"],
   },
   {
     title: "Currently building with",
@@ -28,12 +28,21 @@ const stackGroups = [
   },
   {
     title: "AI-assisted workflow",
-    description: "How I plan, write, and review code.",
+    description:
+      "Used to plan, write, and understand code. I review and test the results myself.",
     items: ["Claude Code"],
   },
 ];
 
 const projects = [
+  {
+    title: "Developer Portfolio",
+    status: "In progress",
+    description:
+      "This website is being developed with an AI-assisted workflow. I use AI to analyze requirements and write code, then read the code, test the site, and run lint and build checks myself.",
+    listTitle: "Built with",
+    items: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
+  },
   {
     title: "NutriFlow",
     status: "Planned",
@@ -42,26 +51,18 @@ const projects = [
     listTitle: "Planned scope",
     items: ["Products", "Inventory", "Orders", "Sales reports"],
   },
-  {
-    title: "Developer Portfolio",
-    status: "In progress",
-    description:
-      "The website you are viewing: a responsive, accessible homepage built with an AI-assisted workflow.",
-    listTitle: "Built with",
-    items: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
-  },
 ];
 
 const aboutFacts = [
-  { label: "Background", value: "Data support" },
-  { label: "Focus", value: "Web applications and workflow automation" },
+  { label: "Education", value: "Computer Engineering, Naresuan University" },
+  { label: "Background", value: "Data support and workflow automation" },
   { label: "Currently", value: "Building this portfolio" },
-  { label: "Next", value: "NutriFlow" },
+  { label: "Location", value: "Phitsanulok, Thailand" },
 ];
 
 const experienceDetails = [
-  "Worked with data in Google Sheets and SQL/MySQL.",
-  "Worked on workflow automation with Apps Script.",
+  "Worked on workflow automation with Google Apps Script.",
+  "Worked with data in Google Sheets and SQL/MySQL, and with dashboards.",
   "Handled basic IT troubleshooting.",
 ];
 
@@ -372,8 +373,9 @@ function Hero() {
             Supachai Chaisopha
           </h1>
           <p className="mt-6 max-w-xl leading-relaxed text-foreground lg:text-lg">
-            I turn everyday data work into practical tools, using SQL, Apps
-            Script, and AI-assisted development.
+            Computer Engineering graduate with experience in data support and
+            workflow automation, now building web applications with AI-assisted
+            development.
           </p>
           <div className="mt-8 flex flex-col gap-4 sm:flex-row">
             <a href="#projects" className={primaryButtonStyles}>
@@ -451,14 +453,14 @@ function About() {
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="max-w-2xl space-y-5 leading-relaxed text-foreground lg:col-span-7 lg:text-lg">
           <p>
-            I started in data support, working with spreadsheets, databases, and
-            workflow automation. That experience led me to building web
-            applications.
+            I am a Computer Engineering graduate from Naresuan University. In my
+            data support role, I worked with spreadsheets, databases, and
+            dashboards.
           </p>
           <p>
-            I am currently developing my skills in Next.js, React, TypeScript,
-            and Tailwind CSS, with Claude Code as part of my development
-            workflow.
+            I am now building web applications with AI as part of my process. I
+            plan before coding, read the code AI generates, ask about anything I
+            do not understand, and test the result myself.
           </p>
         </div>
         <dl className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-surface px-6 lg:col-span-5">
@@ -479,9 +481,9 @@ function Experience() {
     <Section id="experience" title="Experience">
       <article className="border-l-2 border-accent pl-6 sm:pl-8">
         <h3 className="text-xl font-semibold text-foreground">Data Support</h3>
-        <p className="mt-1 text-foreground">PN Infinity</p>
+        <p className="mt-1 text-foreground">PN Infinity Co., Ltd.</p>
         <p className="mt-2 font-mono text-sm text-muted">
-          Approximately 9 months
+          August 2025 – April 2026 (approximately 9 months)
         </p>
         <ul className="mt-6 list-disc space-y-3 pl-5 leading-relaxed text-foreground marker:text-accent">
           {experienceDetails.map((detail) => (
@@ -498,7 +500,7 @@ function Contact() {
     <Section
       id="contact"
       title="Let's build something useful."
-      intro="Email is the best way to reach me. You can also find me on GitHub."
+      intro="I am looking for an AI-Assisted Developer role in Phitsanulok, Thailand. Email is the best way to reach me."
     >
       <div className="flex flex-col gap-4 sm:flex-row">
         <a

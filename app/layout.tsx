@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Supachai Chaisopha | AI-Assisted Developer",
   description:
-    "Portfolio of Supachai Chaisopha, an AI-Assisted Developer focused on building practical web applications, workflow automation, and data-driven solutions.",
+    "Portfolio of Supachai Chaisopha, an AI-Assisted Developer and Computer Engineering graduate with experience in data support and workflow automation.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
