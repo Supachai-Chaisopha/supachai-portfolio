@@ -162,11 +162,99 @@ function Header() {
   );
 }
 
+/*
+ * Layer patterns are drawn flat on a 100 x 100 square. HeroIllustration then
+ * tilts that square to match the top surface of a layer.
+ */
+
+/** A grid with a few filled cells, like a spreadsheet. */
+function DataPattern() {
+  return (
+    <>
+      <path
+        d="M0 20H100 M0 40H100 M0 60H100 M0 80H100 M20 0V100 M40 0V100 M60 0V100 M80 0V100"
+        stroke="var(--foreground)"
+        strokeOpacity="0.16"
+        strokeWidth="0.5"
+      />
+      <path
+        d="M60 0H80V20H60Z M80 20H100V40H80Z M0 60H20V80H0Z M20 80H40V100H20Z"
+        fill="var(--accent-blue)"
+        fillOpacity="0.28"
+      />
+    </>
+  );
+}
+
+/** Connected steps, like a workflow. */
+function AutomationPattern() {
+  const nodes = [
+    [88, 38],
+    [88, 22],
+    [56, 22],
+    [56, 56],
+    [22, 56],
+    [22, 88],
+    [38, 88],
+  ];
+
+  return (
+    <>
+      <path
+        d="M88 38V22H56V56H22V88H38"
+        stroke="var(--foreground)"
+        strokeOpacity="0.35"
+        strokeWidth="0.7"
+      />
+      {nodes.map(([x, y]) => (
+        <circle
+          key={`${x}-${y}`}
+          cx={x}
+          cy={y}
+          r="2.2"
+          fill="var(--accent)"
+          fillOpacity="0.7"
+        />
+      ))}
+    </>
+  );
+}
+
+/** The outline of a simple app window. */
+function ApplicationPattern() {
+  return (
+    <g stroke="var(--foreground)" strokeOpacity="0.4" strokeWidth="0.7">
+      <rect x="10" y="10" width="50" height="50" rx="3" />
+      {/* Title bar, sidebar, and lines of content */}
+      <path d="M10 20H60 M24 20V60 M30 29H53 M30 37H53 M30 45H44" />
+      <path d="M15 15H16 M20 15H21" strokeLinecap="round" strokeWidth="1.6" />
+    </g>
+  );
+}
+
 /** The three layers of the hero illustration, drawn from bottom to top. */
 const heroLayers = [
-  { label: "DATA", y: 350, fill: "#0E1F4D", stroke: "var(--accent-blue)" },
-  { label: "AUTOMATION", y: 240, fill: "#10306B", stroke: "#38A5F0" },
-  { label: "APPLICATION", y: 130, fill: "#12507F", stroke: "var(--accent)" },
+  {
+    label: "DATA",
+    y: 350,
+    fill: "#0E1F4D",
+    stroke: "var(--accent-blue)",
+    pattern: <DataPattern />,
+  },
+  {
+    label: "AUTOMATION",
+    y: 240,
+    fill: "#10306B",
+    stroke: "#38A5F0",
+    pattern: <AutomationPattern />,
+  },
+  {
+    label: "APPLICATION",
+    y: 130,
+    fill: "#12507F",
+    stroke: "var(--accent)",
+    pattern: <ApplicationPattern />,
+  },
 ];
 
 function HeroIllustration() {
@@ -175,6 +263,7 @@ function HeroIllustration() {
       viewBox="0 0 480 480"
       role="img"
       aria-label="Three stacked layers showing data at the base, automation in the middle, and an application on top"
+      fill="none"
       className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-lg"
     >
       <defs>
@@ -182,6 +271,23 @@ function HeroIllustration() {
           <stop offset="0%" stopColor="var(--accent-blue)" stopOpacity="0.35" />
           <stop offset="100%" stopColor="var(--accent-blue)" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="hero-shadow">
+          <stop offset="0%" stopColor="#000000" stopOpacity="0.75" />
+          <stop offset="55%" stopColor="#000000" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
+        {/* Light from the upper right, shade toward the lower left */}
+        <linearGradient id="hero-light" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="10%" stopColor="var(--foreground)" stopOpacity="0.22" />
+          <stop offset="55%" stopColor="var(--foreground)" stopOpacity="0" />
+          <stop offset="55%" stopColor="var(--background)" stopOpacity="0" />
+          <stop offset="100%" stopColor="var(--background)" stopOpacity="0.5" />
+        </linearGradient>
+        <linearGradient id="hero-edge" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0" />
+          <stop offset="75%" stopColor="var(--accent)" />
+          <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.4" />
+        </linearGradient>
       </defs>
 
       <circle cx="240" cy="240" r="240" fill="url(#hero-glow)" />
@@ -192,34 +298,61 @@ function HeroIllustration() {
         <line x1="410" y1="130" x2="410" y2="350" />
       </g>
 
-      {heroLayers.map(({ label, y, fill, stroke }) => (
-        <g key={label}>
-          {/* Side edge, which gives the layer its thickness */}
-          <path
-            d={`M70 ${y} L240 ${y + 85} L410 ${y} V${y + 14} L240 ${y + 99} L70 ${y + 14} Z`}
-            fill={stroke}
-            fillOpacity="0.45"
-          />
-          {/* Top surface */}
-          <path
-            d={`M240 ${y - 85} L410 ${y} L240 ${y + 85} L70 ${y} Z`}
-            fill={fill}
-            fillOpacity="0.92"
-            stroke={stroke}
-            strokeWidth="1.5"
-          />
-          <text
-            x="240"
-            y={y + 48}
-            textAnchor="middle"
-            fill="var(--foreground)"
-            fontSize="15"
-            className="font-mono"
-          >
-            {label}
-          </text>
-        </g>
-      ))}
+      {heroLayers.map(({ label, y, fill, stroke, pattern }) => {
+        const topSurface = `M240 ${y - 85} L410 ${y} L240 ${y + 85} L70 ${y} Z`;
+
+        return (
+          <g key={label}>
+            {/* Soft shadow, shifted left because the light is on the right */}
+            <ellipse
+              cx="228"
+              cy={y + 62}
+              rx="165"
+              ry="82"
+              fill="url(#hero-shadow)"
+            />
+            {/* Left side in shade, right side in light */}
+            <path
+              d={`M70 ${y} L240 ${y + 85} V${y + 99} L70 ${y + 14} Z`}
+              fill={stroke}
+              fillOpacity="0.25"
+            />
+            <path
+              d={`M410 ${y} L240 ${y + 85} V${y + 99} L410 ${y + 14} Z`}
+              fill={stroke}
+              fillOpacity="0.65"
+            />
+            {/* Top surface: base color, then light and shade */}
+            <path d={topSurface} fill={fill} fillOpacity="0.94" />
+            <path
+              d={topSurface}
+              fill="url(#hero-light)"
+              stroke={stroke}
+              strokeOpacity="0.55"
+            />
+            <g transform={`matrix(1.7 0.85 -1.7 0.85 240 ${y - 85})`}>
+              {pattern}
+            </g>
+            {/* Highlight on the upper-right edge */}
+            <path
+              d={`M240 ${y - 85} L410 ${y}`}
+              stroke="url(#hero-edge)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            {/* The SVG shrinks on small screens, so the label starts larger */}
+            <text
+              x="240"
+              y={y + 44}
+              textAnchor="middle"
+              fill="var(--foreground)"
+              className="font-mono text-[21px] font-medium sm:text-[17px] lg:text-[15px]"
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
