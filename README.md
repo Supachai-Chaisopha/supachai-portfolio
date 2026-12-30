@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Supachai Chaisopha | Developer Portfolio
+
+The personal portfolio of Supachai Chaisopha, an AI-Assisted Developer based in Phitsanulok, Thailand. It presents my background, technical skills, and approach to development.
+
+**Status:** In progress
+
+## About Me
+
+I am a Computer Engineering graduate from Naresuan University with approximately 9 months of Data Support experience. I am now building web applications with AI-assisted development.
+
+## Portfolio Features
+
+- Dark navy and cyan visual theme
+- Custom 3D-inspired SVG illustration showing data, automation, and application layers
+- Responsive layout for mobile and desktop
+- Semantic HTML, visible keyboard focus, and reduced-motion support
+- Sections for technology stack, projects, about, experience, and contact
+
+## Tech Stack
+
+| Category | Technology |
+| --- | --- |
+| Framework | Next.js 16 (App Router) |
+| UI library | React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4 |
+| Fonts | Geist and Geist Mono, from Google Fonts |
+| Code quality | ESLint |
+
+## AI-Assisted Development Workflow
+
+I use Claude Code as a development assistant and remain responsible for the result:
+
+1. **Plan:** Analyze requirements and plan before coding.
+2. **Build:** Use Claude Code to help generate and modify code.
+3. **Understand:** Read the generated code and ask AI to explain anything unfamiliar.
+4. **Test:** Personally inspect and test the website.
+5. **Check:** Run ESLint and a production build to catch errors.
 
 ## Getting Started
 
-First, run the development server:
+You need [Node.js](https://nodejs.org) 20.19 or later (an LTS version is recommended) and npm.
 
 ```bash
+git clone https://github.com/Supachai-Chaisopha/supachai-portfolio.git
+cd supachai-portfolio
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run lint` | Check the code with ESLint |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```text
+supachai-portfolio/
+├── app/
+│   ├── globals.css      # Theme colors and global styles
+│   ├── layout.tsx       # Root layout, fonts, and metadata
+│   └── page.tsx         # Homepage content, sections, and SVG illustration
+├── public/              # Static assets
+├── eslint.config.mjs    # ESLint configuration
+├── next.config.ts       # Next.js configuration
+├── package.json         # Scripts and dependencies
+└── tsconfig.json        # TypeScript configuration
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Contact
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Email:** [supachai.chaisopha64@gmail.com](mailto:supachai.chaisopha64@gmail.com)
+- **GitHub:** [Supachai-Chaisopha](https://github.com/Supachai-Chaisopha)
