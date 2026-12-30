@@ -20,6 +20,8 @@ const INTRO_LENGTH = 0.95;
 const LEAVE_LENGTH = 0.3;
 const APPEAR_LENGTH = 0.7;
 const BLEND = 0.45;
+/** How long the character reacts to a card after a tap */
+const TAP_REACTION = 4;
 
 /** How much the character follows the mouse during each animation */
 const attention: Record<Clip, number> = {
@@ -37,6 +39,9 @@ const clamp = (value: number, low = 0, high = 1) =>
 const mix = (from: number, to: number, amount: number) =>
   from + (to - from) * amount;
 const smooth = (value: number) => value * value * (3 - 2 * value);
+
+/** A card that the visitor points at; its text is in data-guide-line */
+type Reaction = { card: HTMLElement; clip: Clip; since: number; until: number };
 
 /** The space in which the character may move, on screen */
 type Space = { left: number; right: number; ground: number; scale: number };
@@ -79,6 +84,7 @@ export function CharacterGuide() {
     let place = acts[names[section]].start;
     let heading = 0;
     let waveUntil = 0;
+    let reaction: Reaction | null = null;
     let reveal = hasEntered.current ? 1 : 0;
     let placement: Placement = { x: 0, ground: 0, scale: 1 };
 
@@ -93,7 +99,8 @@ export function CharacterGuide() {
       const height = window.innerHeight;
       const page = document.documentElement;
       const remaining = page.scrollHeight - window.scrollY - height;
-      if (window.scrollY > 0 && remaining < height * 0.1) return spots.length - 1;
+      if (window.scrollY > 0 && remaining < height * 0.1)
+        return spots.length - 1;
       let found = 0;
       for (let i = 1; i < spots.length; i++) {
         // A small difference between down and up, so it never flickers
@@ -124,21 +131,28 @@ export function CharacterGuide() {
 
     function placeBubble(isShown: boolean) {
       if (!bubble) return;
-      const { line } = acts[names[section]];
+      const line =
+        reaction?.card.dataset.guideLine ?? acts[names[section]].line;
       let hasSpace = false;
       if (isShown && line) {
         if (bubble.textContent !== line) bubble.textContent = line;
         const { x, ground, scale } = placement;
-        const width = bubble.offsetWidth;
-        const right = x + 0.3 * scale;
         // Waving uses the hand on the left
-        const left = x - (clip === "wave" ? 0.7 : 0.3) * scale - width;
-        const fitsRight = right + width < window.innerWidth - 12;
+        const leftEdge = x - (clip === "wave" ? 0.7 : 0.3) * scale;
+        const rightEdge = x + 0.3 * scale;
+        const leftSpace = leftEdge - 12;
+        const rightSpace = window.innerWidth - 12 - rightEdge;
+        const isRight = rightSpace > 200 || rightSpace > leftSpace;
+        const space = isRight ? rightSpace : leftSpace;
+        // On a narrow screen the text wraps to fit beside the head
+        bubble.style.maxWidth = `${Math.round(clamp(space, 0, 240))}px`;
+        const edge = isRight ? rightEdge : leftEdge - bubble.offsetWidth;
         const top = ground - 1.45 * scale - bubble.offsetHeight;
-        const edge = Math.round(fitsRight ? right : left);
-        bubble.style.transform = `translate(${edge}px, ${Math.round(top)}px)`;
-        bubble.dataset.side = fitsRight ? "right" : "left";
-        hasSpace = fitsRight || left >= 12;
+        // Stays below the menu when the text has several lines
+        const safeTop = Math.max(top, ground - HEIGHT * scale);
+        bubble.style.transform = `translate(${Math.round(edge)}px, ${Math.round(safeTop)}px)`;
+        bubble.dataset.side = isRight ? "right" : "left";
+        hasSpace = space > 96;
       }
       bubble.dataset.shown = String(hasSpace);
     }
@@ -179,10 +193,18 @@ export function CharacterGuide() {
 
     function updateLook(elapsed: number, now: number) {
       let [x, y] = glance;
-      if (mouse) {
+      // Looks at the mouse, or at a card that was tapped or reached by keyboard
+      const card = reaction?.card.getBoundingClientRect();
+      const target =
+        mouse ??
+        (card && {
+          x: card.left + card.width / 2,
+          y: card.top + card.height / 2,
+        });
+      if (target) {
         const headY = placement.ground - 1.5 * placement.scale;
-        x = clamp((mouse.x - placement.x) / (window.innerWidth * 0.42), -1, 1);
-        y = clamp((mouse.y - headY) / (window.innerHeight * 0.5), -1, 1);
+        x = clamp((target.x - placement.x) / (window.innerWidth * 0.42), -1, 1);
+        y = clamp((target.y - headY) / (window.innerHeight * 0.5), -1, 1);
       } else if (now > nextGlance) {
         glance = [Math.random() * 0.8 - 0.4, Math.random() * 0.4 - 0.2];
         nextGlance = now + 1.6 + Math.random() * 2.4;
@@ -218,6 +240,15 @@ export function CharacterGuide() {
       if (now < waveUntil) {
         play("wave");
         stepStart = now;
+      } else if (reaction) {
+        // One gesture, then a calm pose while the visitor reads the card
+        const length = character.lengthOf(reaction.clip) - BLEND;
+        play(now - reaction.since < length ? reaction.clip : "idle");
+        const card = reaction.card.getBoundingClientRect();
+        const distance = card.left + card.width / 2 - placement.x;
+        goalHeading = clamp(distance / window.innerWidth, -0.4, 0.4);
+        stepStart = now;
+        if (now > reaction.until) reaction = null;
       } else if ("walkTo" in current) {
         const { left, right, scale } = measure(section);
         const distance = ((current.walkTo - place) * (right - left)) / scale;
@@ -229,12 +260,16 @@ export function CharacterGuide() {
           goalHeading = side * WALK_HEADING;
           // The turn comes first, then the steps
           const turned = clamp((heading * side) / WALK_HEADING);
-          const move = Math.min(WALK_SPEED * elapsed * turned, Math.abs(distance));
+          const move = Math.min(
+            WALK_SPEED * elapsed * turned,
+            Math.abs(distance),
+          );
           place += (side * move * scale) / (right - left);
         }
       } else {
         play(current.clip);
-        const length = current.seconds ?? character.lengthOf(current.clip) - BLEND;
+        const length =
+          current.seconds ?? character.lengthOf(current.clip) - BLEND;
         isDone = now - stepStart > length;
       }
 
@@ -269,6 +304,7 @@ export function CharacterGuide() {
         step = 0;
         stepStart = now;
         waveUntil = 0;
+        reaction = null;
         heading = 0;
         place = acts[names[section]].start;
         play("idle", 0);
@@ -299,13 +335,39 @@ export function CharacterGuide() {
       mouse = null;
     }
 
+    /** Pointing at a card makes the character talk about it. */
+    function handleCard(event: Event) {
+      const target = event.target instanceof Element ? event.target : null;
+      const card = target?.closest<HTMLElement>("[data-guide-line]") ?? null;
+      // A tap also moves the focus to the main element, which is not a choice
+      if (event.type === "focusin" && !target?.matches("a, button")) return;
+      const now = performance.now() / 1000;
+      const isTouch =
+        event instanceof PointerEvent && event.pointerType !== "mouse";
+      if (!card || !sections[section].contains(card)) {
+        // A short delay, so moving between two cards stays calm
+        if (reaction) reaction.until = Math.min(reaction.until, now + 0.3);
+        return;
+      }
+      const until = isTouch ? now + TAP_REACTION : Infinity;
+      if (reaction?.card === card) {
+        reaction.until = until;
+        return;
+      }
+      const area = card.getBoundingClientRect();
+      // The present animation points to the left
+      const isLeft = area.left + area.width / 2 < placement.x;
+      reaction = { card, clip: isLeft ? "present" : "talk", since: now, until };
+    }
+
     /** Clicking or tapping the character makes it wave. */
     function handlePointerDown(event: PointerEvent) {
       if (!character || clip === "walk" || clip === "wave") return;
       const x = (event.clientX - placement.x) / placement.scale;
       const y = (placement.ground - event.clientY) / placement.scale;
       if (Math.abs(x) < 0.4 && y > 0 && y < HEIGHT) {
-        waveUntil = performance.now() / 1000 + character.lengthOf("wave") - BLEND;
+        waveUntil =
+          performance.now() / 1000 + character.lengthOf("wave") - BLEND;
       }
     }
 
@@ -341,6 +403,8 @@ export function CharacterGuide() {
           passive: true,
         });
         window.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("pointerover", handleCard);
+        document.addEventListener("focusin", handleCard);
         document.documentElement.addEventListener(
           "pointerleave",
           handlePointerLeave,
@@ -359,6 +423,8 @@ export function CharacterGuide() {
       window.removeEventListener("scroll", drawStill);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("pointerover", handleCard);
+      document.removeEventListener("focusin", handleCard);
       document.documentElement.removeEventListener(
         "pointerleave",
         handlePointerLeave,

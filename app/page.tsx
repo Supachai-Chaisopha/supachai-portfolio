@@ -1,9 +1,15 @@
 import Image, { type StaticImageData } from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import portfolioScreenshot from "@/public/projects/portfolio.webp";
 import { CharacterGuide } from "./character-guide";
 import { HeroScene } from "./hero-scene";
 import { MainNav } from "./main-nav";
+import {
+  containerStyles,
+  primaryButtonStyles,
+  secondaryButtonStyles,
+} from "./shared-styles";
 import { TiltCard } from "./tilt-card";
 
 /* -------------------------------------------------------------------------- */
@@ -21,34 +27,47 @@ const navLinks = [
   { label: "Contact", href: "#contact" },
 ];
 
+// guideLine is what the character says when a visitor points at the card
 const stackGroups = [
   {
     title: "Used at work",
     description: "Tools from my data support experience.",
     items: ["Google Sheets", "Google Apps Script", "SQL / MySQL"],
+    guideLine: "I used these at work.",
   },
   {
     title: "Currently building with",
     description: "Web technologies I am learning by making projects.",
     items: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
+    guideLine: "I'm learning these by building.",
   },
   {
     title: "AI-assisted workflow",
     description:
       "Used to plan, write, and understand code. I review and test the results myself.",
     items: ["Claude Code"],
+    guideLine: "AI helps. I check the result.",
   },
 ];
 
+/**
+ * To show a finished project: put a screenshot in public/projects, import it
+ * above, and add image, liveUrl, and codeUrl. Buttons appear by themselves.
+ */
 type Project = {
   title: string;
   status: string;
   description: string;
   listTitle: string;
   items: string[];
+  guideLine: string;
   /** Only for projects that already exist */
   image?: { src: StaticImageData; alt: string };
+  /** The working website, opened in a new tab */
+  liveUrl?: string;
   codeUrl?: string;
+  /** A page on this website that explains the project */
+  story?: { href: string; label: string };
 };
 
 const projects: Project[] = [
@@ -64,6 +83,8 @@ const projects: Project[] = [
       alt: "The first screen of this website, with the 3D character waving between the name and the job title",
     },
     codeUrl: `${GITHUB_URL}/supachai-portfolio`,
+    story: { href: "/making-of", label: "How I made the character" },
+    guideLine: "You're looking at it right now!",
   },
   {
     title: "NutriFlow",
@@ -72,6 +93,7 @@ const projects: Project[] = [
       "A concept for a supplement business management system, designed for Admin and Staff users. Development has not started yet.",
     listTitle: "Planned scope",
     items: ["Products", "Inventory", "Orders", "Sales reports"],
+    guideLine: "This one is still an idea.",
   },
 ];
 
@@ -89,17 +111,8 @@ const experienceDetails = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Shared styles and small components                                         */
+/* Small components                                                           */
 /* -------------------------------------------------------------------------- */
-
-const containerStyles = "mx-auto w-full max-w-6xl px-5 sm:px-8";
-
-const buttonStyles =
-  "inline-flex min-h-12 items-center justify-center rounded-[10px] px-4 sm:px-6 font-medium transition-colors";
-
-const primaryButtonStyles = `${buttonStyles} bg-accent text-background hover:bg-accent/90`;
-
-const secondaryButtonStyles = `${buttonStyles} border border-white/20 text-foreground hover:border-accent hover:text-accent`;
 
 /**
  * Where the character stands on large screens: above the content with space to
@@ -250,7 +263,11 @@ function TechnologyStack() {
     >
       <div className="grid gap-6 lg:grid-cols-3">
         {stackGroups.map((group) => (
-          <TiltCard key={group.title} className="p-6">
+          <TiltCard
+            key={group.title}
+            className="p-6"
+            guideLine={group.guideLine}
+          >
             <h3 className="text-xl font-semibold text-foreground">
               {group.title}
             </h3>
@@ -266,8 +283,8 @@ function TechnologyStack() {
 }
 
 function ProjectDetails({ project }: { project: Project }) {
-  const { title, status, description, listTitle, items, image, codeUrl } =
-    project;
+  const { title, status, description, listTitle, items, image } = project;
+  const { liveUrl, codeUrl, story } = project;
 
   return (
     <div className={image && "grid gap-8 lg:grid-cols-2 lg:items-center"}>
@@ -293,10 +310,30 @@ function ProjectDetails({ project }: { project: Project }) {
           {listTitle}
         </h4>
         <TagList items={items} />
-        {codeUrl && (
-          <a href={codeUrl} className={`${secondaryButtonStyles} mt-7`}>
-            View code on GitHub
-          </a>
+        {(liveUrl || codeUrl || story) && (
+          <div className="mt-7 flex flex-wrap gap-3">
+            {liveUrl && (
+              <a
+                href={liveUrl}
+                target="_blank"
+                rel="noopener"
+                className={primaryButtonStyles}
+              >
+                Open the website
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+            {story && (
+              <Link href={story.href} className={secondaryButtonStyles}>
+                {story.label}
+              </Link>
+            )}
+            {codeUrl && (
+              <a href={codeUrl} className={secondaryButtonStyles}>
+                View code on GitHub
+              </a>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -308,7 +345,12 @@ function FeaturedProjects() {
     <Section id="projects" title="Featured Projects">
       <div className="grid gap-6">
         {projects.map((project) => (
-          <TiltCard key={project.title} as="article" className="p-6 sm:p-8">
+          <TiltCard
+            key={project.title}
+            as="article"
+            className="p-6 sm:p-8"
+            guideLine={project.guideLine}
+          >
             <ProjectDetails project={project} />
           </TiltCard>
         ))}
@@ -333,7 +375,10 @@ function About() {
             do not understand, and test the result myself.
           </p>
         </div>
-        <TiltCard className="px-6 lg:col-span-5">
+        <TiltCard
+          className="px-6 lg:col-span-5"
+          guideLine="These are the short facts."
+        >
           <dl className="divide-y divide-white/10">
             {aboutFacts.map((fact) => (
               <div key={fact.label} className="py-4">

@@ -11,7 +11,8 @@ I am a Computer Engineering graduate from Naresuan University with approximately
 ## Portfolio Features
 
 - Dark navy and cyan visual theme
-- Animated 3D character that walks, presents, thinks, and greets visitors as they scroll
+- Animated 3D character that walks, presents, thinks, greets visitors as they scroll, and talks about the card they point at
+- A page that explains how the character was made, with an interactive 3D viewer
 - Interactive hero with orbiting rings and particles, and cards that tilt toward the mouse
 - Responsive layout for mobile and desktop
 - Semantic HTML, visible keyboard focus, and a button that turns all motion off
@@ -67,13 +68,16 @@ supachai-portfolio/
 │   ├── character-acts.ts       # What the character does in each section
 │   ├── character-guide.tsx     # Moves the character through the page while scrolling
 │   ├── character-model.ts      # Loads and draws the 3D character with Three.js
+│   ├── character-viewer.tsx    # Interactive viewer on the making-of page
 │   ├── globals.css             # Theme colors and global styles
 │   ├── hero-scene.tsx          # Hero layout, rings, and particles
 │   ├── layout.tsx              # Root layout, fonts, and metadata
 │   ├── main-nav.tsx            # Menu that highlights the current section
+│   ├── making-of/page.tsx      # How the character was made
 │   ├── motion.ts               # Shared motion on/off setting
 │   ├── opengraph-image.png     # Picture shown when the link is shared
 │   ├── page.tsx                # Homepage content and sections
+│   ├── shared-styles.ts        # Tailwind classes that several pages use
 │   └── tilt-card.tsx           # Card that tilts toward the mouse
 ├── public/              # Static assets, including the 3D character and project images
 ├── eslint.config.mjs    # ESLint configuration
@@ -81,6 +85,11 @@ supachai-portfolio/
 ├── package.json         # Scripts and dependencies
 └── tsconfig.json        # TypeScript configuration
 ```
+
+## Credits
+
+- Walking, standing, and talking animations: [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0)
+- First version of the 3D model: generated with TRELLIS.2 from a picture of my avatar
 
 ## Contact
 

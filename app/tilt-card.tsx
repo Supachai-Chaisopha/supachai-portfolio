@@ -6,6 +6,8 @@ import { useMotion } from "./motion";
 type TiltCardProps = {
   as?: "article" | "div";
   className?: string;
+  /** What the character says about this card; see character-guide.tsx */
+  guideLine?: string;
   children: ReactNode;
 };
 
@@ -13,6 +15,7 @@ type TiltCardProps = {
 export function TiltCard({
   as: Tag = "div",
   className = "",
+  guideLine,
   children,
 }: TiltCardProps) {
   const isMotionOn = useMotion();
@@ -36,6 +39,7 @@ export function TiltCard({
 
   return (
     <Tag
+      data-guide-line={guideLine}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
       className={`tilt-card rounded-2xl border border-white/10 bg-surface ${className}`}

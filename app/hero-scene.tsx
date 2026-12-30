@@ -18,19 +18,23 @@ const FULL_CIRCLE = Math.PI * 2;
 /** Sizes and positions are fractions of the character's width and height. */
 const rings = [
   // Two orbits that pass behind the character and in front of the chest
-  { y: 0.74, radius: 0.6, tilt: 0.3, roll: -0.12, speed: 0.7, color: CYAN },
-  { y: 0.74, radius: 0.68, tilt: 0.2, roll: 0.16, speed: -0.45, color: BLUE },
+  { y: 0.74, radius: 0.6, tilt: 0.3, roll: -0.12, speed: 0.55, color: CYAN },
+  { y: 0.74, radius: 0.69, tilt: 0.2, roll: 0.16, speed: -0.38, color: BLUE },
   // A halo that always stays behind the head
   {
     y: 0.36,
     radius: 0.39,
-    tilt: 1.3,
-    roll: 0.3,
-    speed: 0.5,
+    tilt: 1.42,
+    roll: 0,
+    speed: 0.45,
     color: CYAN,
     alwaysBehind: true,
   },
 ];
+
+/** Every ring has this many lights, with a tail that fades out behind them. */
+const COMETS = 2;
+const TAIL_LENGTH = 1.5;
 
 const orbitLabels = ["DATA", "AUTOMATION", "APPLICATION"];
 
@@ -49,8 +53,10 @@ function projectRingPoint(
   stage: Stage,
   pointer: Pointer,
   isSmall: boolean,
+  /** 1 is on the ring; more is further out */
+  distance = 1,
 ) {
-  const radius = ring.radius * stage.width * (isSmall ? 0.86 : 1);
+  const radius = ring.radius * stage.width * (isSmall ? 0.86 : 1) * distance;
   const tilt = ring.tilt + pointer.y * 0.1;
   const roll = ring.roll + pointer.x * 0.1;
 
@@ -63,10 +69,7 @@ function projectRingPoint(
   return {
     x: stage.x + x * Math.cos(roll) - y * Math.sin(roll) + pointer.x * 10,
     y:
-      stage.y +
-      ring.y * stage.height +
-      x * Math.sin(roll) +
-      y * Math.cos(roll),
+      stage.y + ring.y * stage.height + x * Math.sin(roll) + y * Math.cos(roll),
     depth,
     isFront: !ring.alwaysBehind && Math.sin(angle) > 0,
   };
@@ -114,6 +117,40 @@ function drawLabel(
   context.fillStyle = `rgb(${WHITE})`;
   context.fillText(text, x, y - 26.5);
   context.globalAlpha = 1;
+}
+
+/**
+ * A soft round light, drawn once and then stamped many times. This is much
+ * smoother and faster than drawing blurred lines.
+ */
+function createLight(color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext("2d");
+  if (context) {
+    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, `rgba(${color}, 1)`);
+    gradient.addColorStop(0.2, `rgba(${color}, 0.55)`);
+    gradient.addColorStop(0.5, `rgba(${color}, 0.13)`);
+    gradient.addColorStop(1, `rgba(${color}, 0)`);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 64, 64);
+  }
+  return canvas;
+}
+
+/** Tiny lights that flow along the two orbits, like the dust of a planet. */
+function createDust(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    ring: index % 2,
+    angle: Math.random() * FULL_CIRCLE,
+    // Most of the dust is close to the line, some of it is further away
+    offset: (Math.random() - 0.5) * Math.random() * 0.16,
+    lift: (Math.random() - 0.5) * Math.random() * 0.05,
+    speed: 0.5 + Math.random() * 0.7,
+    size: 1.6 + Math.random() * 3.4,
+    twinkle: Math.random() * FULL_CIRCLE,
+  }));
 }
 
 function createParticles(count: number) {
@@ -166,6 +203,12 @@ export function HeroScene({ labelledBy, left, right }: HeroSceneProps) {
       "monospace";
 
     const particles = createParticles(90);
+    const dust = createDust(170);
+    const lights: Record<string, HTMLCanvasElement> = {
+      [CYAN]: createLight(CYAN),
+      [BLUE]: createLight(BLUE),
+      [WHITE]: createLight(WHITE),
+    };
     const stage: Stage = { x: 0, y: 0, width: 0, height: 0 };
     const pointer: Pointer = { x: 0, y: 0 };
     let target: Pointer | null = null;
@@ -174,6 +217,134 @@ export function HeroScene({ labelledBy, left, right }: HeroSceneProps) {
     let frame = 0;
     let lastDraw = 0;
     let start = 0;
+
+    function stamp(
+      context: CanvasRenderingContext2D,
+      color: string,
+      point: { x: number; y: number },
+      size: number,
+      alpha: number,
+    ) {
+      context.globalAlpha = Math.max(0, Math.min(alpha, 1));
+      context.drawImage(
+        lights[color],
+        point.x - size / 2,
+        point.y - size / 2,
+        size,
+        size,
+      );
+    }
+
+    /** The thin line of a ring, from one angle to another, in one stroke */
+    function drawLine(
+      context: CanvasRenderingContext2D,
+      ring: Ring,
+      from: number,
+      to: number,
+      alpha: number,
+    ) {
+      if (to <= from) return;
+      const steps = Math.ceil((to - from) * 24);
+      context.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const angle = from + ((to - from) * i) / steps;
+        const point = projectRingPoint(ring, angle, stage, pointer, isSmall);
+        context.lineTo(point.x, point.y);
+      }
+      // Fades out toward both sides, where the ring turns around
+      const reach = ring.radius * stage.width;
+      const gradient = context.createLinearGradient(
+        stage.x - reach,
+        0,
+        stage.x + reach,
+        0,
+      );
+      gradient.addColorStop(0, `rgba(${ring.color}, ${alpha * 0.25})`);
+      gradient.addColorStop(0.5, `rgba(${ring.color}, ${alpha})`);
+      gradient.addColorStop(1, `rgba(${ring.color}, ${alpha * 0.25})`);
+      context.strokeStyle = gradient;
+      context.lineWidth = 1.2;
+      context.stroke();
+    }
+
+    /** How brightly the lights on a ring shine at an angle, from 0 to 1 */
+    function shineAt(ring: Ring, angle: number, seconds: number) {
+      const spacing = FULL_CIRCLE / COMETS;
+      const behind = (seconds * ring.speed - angle) * Math.sign(ring.speed);
+      const distance = ((behind % spacing) + spacing) % spacing;
+      return Math.max(0, 1 - distance / TAIL_LENGTH) ** 2;
+    }
+
+    function drawRing(
+      back: CanvasRenderingContext2D,
+      front: CanvasRenderingContext2D,
+      ring: Ring,
+      seconds: number,
+      drawn: number,
+    ) {
+      // The front half is from 0 to half a circle, the back half is the rest
+      const end = FULL_CIRCLE * drawn;
+      const half = Math.PI;
+      if (ring.alwaysBehind) {
+        drawLine(back, ring, 0, end, 0.32);
+        // Marks around the halo that light up when a light passes
+        const marks = isSmall ? 60 : 96;
+        back.lineWidth = 1.4;
+        for (let i = 0; i < marks * drawn; i++) {
+          const angle = (i / marks) * FULL_CIRCLE - seconds * 0.05;
+          const length = i % 8 === 0 ? 0.055 : 0.028;
+          const from = projectRingPoint(
+            ring,
+            angle,
+            stage,
+            pointer,
+            isSmall,
+            1.045,
+          );
+          const to = projectRingPoint(
+            ring,
+            angle,
+            stage,
+            pointer,
+            isSmall,
+            1.045 + length,
+          );
+          const alpha = 0.16 + shineAt(ring, angle, seconds) * 0.75;
+          back.strokeStyle = `rgba(${ring.color}, ${alpha})`;
+          back.beginPath();
+          back.moveTo(from.x, from.y);
+          back.lineTo(to.x, to.y);
+          back.stroke();
+        }
+      } else {
+        drawLine(front, ring, 0, Math.min(end, half), 0.5);
+        drawLine(back, ring, half, end, 0.28);
+      }
+
+      const scale = Math.max(0.6, stage.width / 720);
+      const direction = Math.sign(ring.speed);
+      // Close enough together that the tail looks like one line of light
+      const tail = ring.radius * stage.width * TAIL_LENGTH;
+      const steps = Math.min(240, Math.ceil(tail / 2.6));
+      for (let comet = 0; comet < COMETS; comet++) {
+        const head = seconds * ring.speed + (comet / COMETS) * FULL_CIRCLE;
+        // From the end of the tail to the head, so the head is on top
+        for (let i = steps; i >= 0; i--) {
+          const fade = 1 - i / steps;
+          const angle = head - direction * (i / steps) * TAIL_LENGTH;
+          const point = projectRingPoint(ring, angle, stage, pointer, isSmall);
+          const context = point.isFront ? front : back;
+          const near = 1 + point.depth * 0.3;
+          const size = (6 + 12 * fade ** 2) * scale * near;
+          stamp(context, ring.color, point, size, fade ** 2 * 0.36 * drawn);
+        }
+        const point = projectRingPoint(ring, head, stage, pointer, isSmall);
+        const context = point.isFront ? front : back;
+        const near = (1 + point.depth * 0.3) * scale;
+        stamp(context, ring.color, point, 74 * near, 0.6 * drawn);
+        stamp(context, WHITE, point, 20 * near, drawn);
+      }
+    }
 
     /** drawn: how much of the rings is visible, from 0 to 1 */
     function draw(seconds: number, drawn = 1) {
@@ -199,40 +370,43 @@ export function HeroScene({ labelledBy, left, right }: HeroSceneProps) {
         );
       }
 
-      const segments = isSmall ? 72 : 128;
-      for (const ring of rings) {
-        for (let i = 0; i < segments * drawn; i++) {
-          const angle = (i / segments) * FULL_CIRCLE;
-          const next = ((i + 1.01) / segments) * FULL_CIRCLE;
-          const from = projectRingPoint(ring, angle, stage, pointer, isSmall);
-          const to = projectRingPoint(ring, next, stage, pointer, isSmall);
-
-          // A bright head with a fading tail that travels around the ring
-          const travel = (angle - seconds * ring.speed) / FULL_CIRCLE;
-          const progress = travel - Math.floor(travel);
-          const glow = Math.pow(ring.speed > 0 ? progress : 1 - progress, 7);
-          const alpha = 0.16 + (from.depth + 1) * 0.1 + glow * 0.64;
-
-          const context = from.isFront ? front : back;
-          context.beginPath();
-          context.moveTo(from.x, from.y);
-          context.lineTo(to.x, to.y);
-          if (glow > 0.05) {
-            context.strokeStyle = `rgba(${ring.color}, ${glow * 0.25})`;
-            context.lineWidth = 9;
-            context.stroke();
-          }
-          context.strokeStyle = `rgba(${ring.color}, ${alpha})`;
-          context.lineWidth = 1.2 + (from.depth + 1) * 0.5;
-          context.stroke();
-        }
+      // Lights add up where they cross, like real light
+      back.globalCompositeOperation = "lighter";
+      front.globalCompositeOperation = "lighter";
+      for (const ring of rings) drawRing(back, front, ring, seconds, drawn);
+      for (const grain of dust.slice(0, isSmall ? 70 : 170)) {
+        const ring = rings[grain.ring];
+        const angle = grain.angle + seconds * ring.speed * grain.speed * 0.6;
+        const point = projectRingPoint(
+          ring,
+          angle,
+          stage,
+          pointer,
+          isSmall,
+          1 + grain.offset,
+        );
+        point.y += grain.lift * stage.height;
+        const twinkle = 0.65 + Math.sin(seconds * 1.7 + grain.twinkle) * 0.35;
+        const alpha = (0.55 + point.depth * 0.3) * twinkle * drawn;
+        const size = grain.size * (1.2 + point.depth * 0.4);
+        stamp(point.isFront ? front : back, ring.color, point, size, alpha);
+      }
+      for (const context of [back, front]) {
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = "source-over";
       }
 
       if (drawn < 1) return;
       orbitLabels.forEach((label, index) => {
         const angle =
           seconds * 0.16 + 0.5 + (index / orbitLabels.length) * FULL_CIRCLE;
-        const point = projectRingPoint(rings[0], angle, stage, pointer, isSmall);
+        const point = projectRingPoint(
+          rings[0],
+          angle,
+          stage,
+          pointer,
+          isSmall,
+        );
         const context = point.isFront ? front : back;
         const alpha = 0.7 + point.depth * 0.3;
         drawDot(context, point.x, point.y, 4, CYAN, alpha);
@@ -244,8 +418,6 @@ export function HeroScene({ labelledBy, left, right }: HeroSceneProps) {
 
     function animate(time: number) {
       frame = requestAnimationFrame(animate);
-      // Phones run at about 30 frames per second to save battery
-      if (isSmall && time - lastDraw < 30) return;
       const elapsed = Math.min(time - lastDraw, 100);
       lastDraw = time;
 
@@ -263,7 +435,7 @@ export function HeroScene({ labelledBy, left, right }: HeroSceneProps) {
 
       // Opening scene: the rings draw themselves first
       if (!start) start = seconds;
-      const progress = Math.min((seconds - start) / 0.9, 1);
+      const progress = Math.min((seconds - start) / 1.1, 1);
       draw(seconds, 1 - (1 - progress) ** 3);
     }
 
@@ -360,7 +532,11 @@ export function HeroScene({ labelledBy, left, right }: HeroSceneProps) {
           {left}
         </div>
 
-        <div ref={stageRef} data-guide="hero" className="hero-stage lg:self-end">
+        <div
+          ref={stageRef}
+          data-guide="hero"
+          className="hero-stage lg:self-end"
+        >
           <div aria-hidden="true" className="hero-glow" />
           {/* Shown until the animated character is ready, or without WebGL */}
           <div className="hero-still">

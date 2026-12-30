@@ -7,19 +7,27 @@
 import {
   AnimationMixer,
   type Bone,
+  BufferGeometry,
+  Color,
   DirectionalLight,
   Group,
+  Float32BufferAttribute,
   HemisphereLight,
   LoopRepeat,
   type Mesh,
   Mesh as ThreeMesh,
+  MeshBasicMaterial,
   type MeshStandardMaterial,
+  type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Points,
+  PointsMaterial,
   Quaternion,
   Scene,
   ShaderMaterial,
+  SkeletonHelper,
   SRGBColorSpace,
   type Texture,
   TextureLoader,
@@ -39,6 +47,9 @@ export type Clip =
   | "wai"
   | "present"
   | "think";
+
+/** How the model looks. Everything but "finished" shows how it was made. */
+export type Look = "finished" | "plain" | "wireframe" | "skeleton";
 
 /** Where the feet are on screen, and how many pixels one meter is */
 export type Placement = { x: number; ground: number; scale: number };
@@ -77,6 +88,8 @@ uniform float uBlink;
 uniform float uSmile;
 uniform float uReveal;
 uniform vec2 uFade;
+uniform vec4 uPlain;
+uniform float uGhost;
 const float CENTER = 655.25;
 
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
@@ -182,19 +195,39 @@ export async function createCharacter(canvas: HTMLCanvasElement) {
     uSmile: { value: 0 },
     uReveal: { value: 1 },
     uFade: { value: [-1000, -999] },
+    // One color instead of the picture: red, green, blue, and how much
+    uPlain: { value: [0, 0, 0, 0] },
+    uGhost: { value: 1 },
   };
 
   const body = new Group();
   body.add(file.scene);
   scene.add(body);
   const bones: Record<string, Bone> = {};
-  file.scene.traverse((part) => {
+  const materials: MeshStandardMaterial[] = [];
+  const shells: Mesh[] = [];
+  const parts: Object3D[] = [];
+  file.scene.traverse((part) => parts.push(part));
+  parts.forEach((part) => {
     if ((part as Bone).isBone) bones[part.name] = part as Bone;
     if (!(part as Mesh).isMesh) return;
     const mesh = part as Mesh;
     mesh.frustumCulled = false;
     const material = mesh.material as MeshStandardMaterial;
     material.transparent = true;
+    materials.push(material);
+    // Drawn first and invisible, so a see-through body does not show its inside
+    const shell = mesh.clone();
+    shell.material = new MeshBasicMaterial({
+      colorWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    shell.renderOrder = -0.5;
+    shell.visible = false;
+    mesh.parent?.add(shell);
+    shells.push(shell);
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = `attribute vec2 uv1;
@@ -215,7 +248,8 @@ ${shader.fragmentShader}`
           "#include <map_fragment>",
           `#include <map_fragment>
 vec4 painted = drawFace(vPicture);
-diffuseColor.rgb = mix(diffuseColor.rgb, painted.rgb, painted.a);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, painted.rgb, painted.a);
+diffuseColor.rgb = mix(diffuseColor.rgb, uPlain.rgb, uPlain.a);`,
         )
         .replace(
           "#include <roughnessmap_fragment>",
@@ -234,7 +268,7 @@ float shown = smoothstep(line, line + 0.01, vHeight);
 if (uReveal < 1.0) gl_FragColor.rgb += vec3(0.13, 0.83, 0.93) * exp(-abs(vHeight - line) / 0.035);
 shown *= smoothstep(uFade.x, uFade.y, gl_FragCoord.y);
 if (shown < 0.004) discard;
-gl_FragColor.a *= shown;`,
+gl_FragColor.a *= shown * uGhost;`,
         );
     };
   });
@@ -261,6 +295,21 @@ void main() {
   ground.rotation.x = -Math.PI / 2;
   ground.renderOrder = -1;
   scene.add(ground);
+
+  // Lines and joints of the skeleton, only visible in the skeleton look
+  const skeleton = new SkeletonHelper(file.scene);
+  const joints = new Points(
+    new BufferGeometry(),
+    new PointsMaterial({ color: 0xffffff, size: 5, sizeAttenuation: false, depthTest: false, transparent: true }),
+  );
+  const jointList = Object.values(bones);
+  const jointPlaces = new Float32BufferAttribute(jointList.length * 3, 3);
+  joints.geometry.setAttribute("position", jointPlaces);
+  joints.frustumCulled = false;
+  skeleton.setColors(new Color(0x22d3ee), new Color(0x3b82f6));
+  skeleton.visible = joints.visible = false;
+  scene.add(skeleton, joints);
+  const jointPlace = new Vector3();
 
   const mixer = new AnimationMixer(file.scene);
   const actions = Object.fromEntries(
@@ -308,6 +357,20 @@ void main() {
       current = clip;
     },
 
+    setLook(look: Look) {
+      uniforms.uPlain.value =
+        look === "finished"
+          ? [0, 0, 0, 0]
+          : look === "wireframe"
+            ? [0.1, 0.65, 0.8, 1]
+            : [0.4, 0.44, 0.52, 1];
+      uniforms.uGhost.value = look === "skeleton" ? 0.3 : 1;
+      for (const material of materials) material.wireframe = look === "wireframe";
+      const hasSkeleton = look === "skeleton";
+      skeleton.visible = joints.visible = hasSkeleton;
+      for (const shell of shells) shell.visible = hasSkeleton;
+    },
+
     resize(width: number, height: number, pixelRatio: number) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
@@ -325,6 +388,14 @@ void main() {
       turnBone(bones.neck_01, UP, lookX * 0.16);
       turnBone(bones.head, UP, lookX * 0.3);
       turnBone(bones.head, ACROSS, lookY * 0.2);
+
+      if (joints.visible) {
+        jointList.forEach((bone, index) => {
+          bone.getWorldPosition(jointPlace);
+          jointPlaces.setXYZ(index, jointPlace.x, jointPlace.y, jointPlace.z);
+        });
+        jointPlaces.needsUpdate = true;
+      }
 
       uniforms.uGaze.value = [lookX * 11, lookY * 6];
       uniforms.uBlink.value = moment.blink;
